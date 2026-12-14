@@ -55,6 +55,16 @@ export function MeuVideo() {
 
 O mesmo exemplo funciona em JSX. Fontes HLS/DASH usam type explícito. Para iframe, use `{type:'youtube',id:'...'}` ou `{type:'vimeo',id:'...'}`, preferencialmente com `loadStrategy="on-interaction"`.
 
+## Playground Python
+
+O pacote opcional `@cereja-project/python-playground` usa Pyodide para executar
+Python no navegador, sem React e sem um servidor de execução. A interface
+pode ser embutida em HTML estático, e uma API separada permite criar outra
+interface. Os pacotes de UI não dependem do playground.
+
+Veja o [exemplo estático e os requisitos de hospedagem](packages/python-playground/README.md).
+O pacote também está em preparação para a primeira publicação no npm.
+
 ## Personalização e composição
 
 Sobrescreva tokens como `--md-bg`, `--md-fg`, `--md-accent`, `--md-focus`, `--md-font`, `--md-radius` e `--md-control-size`. Preserve contraste e foco visível. Importe tokens.css e components.css separadamente quando precisar de maior controle.

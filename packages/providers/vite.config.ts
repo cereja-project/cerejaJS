@@ -14,7 +14,7 @@ export default defineConfig({
       external: [
         /^react($|\/)/,
         /^react-dom($|\/)/,
-        /^@cereja-ui\//,
+        /^@cereja-project\/ui-(core|providers|react)(\/|$)/,
         "hls.js",
         "dashjs",
         "@vimeo/player",

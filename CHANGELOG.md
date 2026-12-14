@@ -1,5 +1,11 @@
 # Changelog
 
+## Em preparação
+
+- Playground Python como pacote opcional para páginas estáticas e apps web.
+- Corrigida a duplicação de contextos React entre os pacotes publicados.
+- Licença MIT mantida no repositório e incluída nos pacotes.
+
 - Documentação revisada: exemplos básicos com imports explícitos, demonstrações ligadas ao código exibido e orientações de acessibilidade por componente.
 
 - Renomeação para Cereja UI; pacotes `@cereja-project/ui-core`, `@cereja-project/ui-react` e `@cereja-project/ui-providers`. Imports anteriores devem ser atualizados.

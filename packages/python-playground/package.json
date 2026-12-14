@@ -1,0 +1,26 @@
+{
+  "name": "@cereja-project/python-playground",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Embeddable Python playground for static websites",
+  "files": [
+    "src",
+    "demo.html"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/session.d.ts",
+      "import": "./src/session.js"
+    },
+    "./element": "./src/element.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cereja-project/cerejaJS.git",
+    "directory": "packages/python-playground"
+  }
+}
