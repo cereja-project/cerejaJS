@@ -87,16 +87,21 @@ Se necessário, defina PLAYWRIGHT_CHROMIUM_EXECUTABLE para um Chromium já insta
 
 Os testes unitários usam doubles apenas na fronteira de SDKs externos; eles não comprovam reprodução real do provedor. A matriz manual e os critérios de conclusão estão em `docs/accessibility/`.
 
+Para gerar os quatro tarballs sem publicar, rode `npm run build` e
+`npm run pack:delivery`. Cada execução cria uma pasta nova em
+`artifacts/delivery-*`, com os tarballs e o ZIP de entrega.
+
 ## Estrutura
 
 - `packages/core`: contratos, contexto, hooks, configuração e primitivas.
 - `packages/react`: players, alternativas, imagens, galeria e CSS.
 - `packages/providers`: adaptadores e carga sob demanda.
+- `packages/python-playground`: sessão Python e componente HTML opcionais.
 - `apps/docs`: catálogo interativo e exemplos.
 - `tests`: comportamento, integração, navegador, provedores e consumo independente.
 - `docs`: desenho aprovado, plano, evidências e limitações.
 
-O projeto não inclui backend, geração de legendas/audiodescrição, DRM, WebRTC ou casting. Publicação em registro e escolha da licença final de distribuição ficam para a mantenedora; as licenças das dependências precisam ser preservadas.
+O projeto não inclui backend, geração de legendas/audiodescrição, DRM, WebRTC ou casting. Os quatro pacotes usam a licença MIT; as licenças das dependências precisam ser preservadas.
 
 Após compilar, `npm run docs:preview` também abre o catálogo pronto, incluindo o endpoint local da demonstração ao vivo.
 
