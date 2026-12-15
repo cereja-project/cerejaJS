@@ -61,7 +61,6 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-          registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -82,7 +81,9 @@ jobs:
             jq -e --arg version "$RELEASE_VERSION" 'type == "array" and index($version) == null' >/dev/null
           latest="$(npm view cereja dist-tags.latest --prefer-online)"
           test -n "$latest"
-          npm publish "$artifact" --tag next --ignore-scripts
+          test -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}"
+          env -u NODE_AUTH_TOKEN -u NPM_TOKEN npm publish "$artifact" \
+            --registry=https://registry.npmjs.org/ --tag next --ignore-scripts
           registry_digest="$(npm view "cereja@$RELEASE_VERSION" dist.integrity --prefer-online)"
           local_digest="sha512-$(openssl dgst -sha512 -binary "$artifact" | openssl base64 -A)"
           test "$registry_digest" = "$local_digest"
