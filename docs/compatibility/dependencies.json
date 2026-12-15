@@ -660,11 +660,6 @@
     "license": "MIT"
   },
   {
-    "name": "fflate",
-    "version": "0.8.3",
-    "license": "MIT"
-  },
-  {
     "name": "fsevents",
     "version": "2.3.3",
     "license": "MIT"
