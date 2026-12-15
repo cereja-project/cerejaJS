@@ -1,71 +1,121 @@
-import { readdir, readFile, writeFile, mkdir, mkdtemp } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  writeFile,
+} from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { join, relative } from "node:path";
 import { execFileSync } from "node:child_process";
-import { zipSync } from "fflate";
-const npmCli = process.env.npm_execpath;
-if (!npmCli)
-  throw new Error("Execute este script pelo comando npm run correspondente.");
+
 const root = fileURLToPath(new URL("../", import.meta.url));
 const artifacts = join(root, "artifacts");
 await mkdir(artifacts, { recursive: true });
 const out = await mkdtemp(join(artifacts, "delivery-"));
-const packages = ["ui-core", "ui-providers", "ui-react", "python-playground"];
-const files = {};
-const tarballs = [];
-for (const name of packages) {
-  const workspace = `@cereja-project/${name}`;
-  const result = execFileSync(
-    process.execPath,
-    [
-      npmCli,
-      "pack",
-      "--json",
-      "--workspace",
-      workspace,
-      "--pack-destination",
-      out,
-    ],
-    { cwd: root, encoding: "utf8" },
-  );
-  const packed = JSON.parse(result);
-  if (packed.length !== 1 || packed[0].name !== workspace)
-    throw new Error(`Esperado um pacote para ${workspace}.`);
-  tarballs.push(packed[0].filename);
+const staging = join(out, "package");
+await mkdir(staging);
+const readJSON = async (path) =>
+  JSON.parse(await readFile(join(root, path), "utf8"));
+const modules = ["core", "providers", "react"];
+const dependencies = {};
+for (const name of modules) {
+  const manifest = await readJSON(`packages/${name}/package.json`);
+  for (const [dependency, version] of Object.entries(
+    manifest.dependencies ?? {},
+  )) {
+    if (!dependency.startsWith("@cereja-project/"))
+      dependencies[dependency] = version;
+  }
+  await cp(join(root, "packages", name, "dist"), join(staging, name), {
+    recursive: true,
+  });
 }
-const produced = (await readdir(out)).sort();
-if (JSON.stringify(produced) !== JSON.stringify(tarballs.toSorted()))
-  throw new Error("Os arquivos gerados não correspondem aos quatro pacotes.");
-for (const filename of tarballs)
-  files[`cereja-ui/artifacts/${filename}`] = new Uint8Array(
-    await readFile(join(out, filename)),
-  );
-const ignored = new Set([
-  "node_modules",
-  ".git",
-  ".superpowers",
-  "test-results",
-  "playwright-report",
-]);
-async function visit(dir) {
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (ignored.has(entry.name) || entry.name.startsWith(".env")) continue;
-    const path = join(dir, entry.name);
-    if (
-      path === artifacts ||
-      path === join(root, "apps", "docs", "public", "fixtures")
-    )
-      continue;
-    if (entry.isDirectory()) await visit(path);
-    else if (entry.isFile() && !entry.name.endsWith(".zip"))
-      files["cereja-ui/" + relative(root, path).replaceAll("\\", "/")] =
-        new Uint8Array(await readFile(path));
+await cp(
+  join(root, "packages/python-playground/src"),
+  join(staging, "python"),
+  { recursive: true },
+);
+
+// Keep each emitted module intact and map workspace imports to the public package.
+// Node and bundlers resolve one shared core, including across the provider boundary.
+const publicNames = {
+  "@cereja-project/ui-core": "cereja/core",
+  "@cereja-project/ui-providers": "cereja/providers",
+  "@cereja-project/ui-react": "cereja",
+};
+async function rewriteImports(directory) {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) await rewriteImports(path);
+    else if (/\.(?:js|d\.ts)$/.test(entry.name)) {
+      const content = await readFile(path, "utf8");
+      const rewritten = content.replace(
+        /(["'])(@cereja-project\/ui-(?:core|providers|react))(?=[/"'])/g,
+        (_, quote, name) => quote + publicNames[name],
+      );
+      if (rewritten !== content) await writeFile(path, rewritten);
+    }
   }
 }
-await visit(root);
-const archive = zipSync(files, { level: 6 });
-const path = join(out, "cereja-ui.zip");
-await writeFile(path, archive);
-console.log(
-  `${path} — ${Object.keys(files).length} arquivos — ${archive.byteLength} bytes`,
+await rewriteImports(staging);
+for (const file of ["LICENSE", "README.md", "THIRD_PARTY_NOTICES.md"])
+  await cp(join(root, file), join(staging, file));
+const entry = (path) => ({ types: `./${path}.d.ts`, import: `./${path}.js` });
+const { peerDependencies, repository } = await readJSON(
+  "packages/react/package.json",
 );
+await writeFile(
+  join(staging, "package.json"),
+  JSON.stringify(
+    {
+      name: "cereja",
+      version: "2.0.0",
+      description:
+        "Componentes React para aplicações web, mídia e formulários.",
+      type: "module",
+      license: "MIT",
+      repository: { type: repository.type, url: repository.url },
+      files: [...modules, "python", "THIRD_PARTY_NOTICES.md"],
+      sideEffects: ["**/*.css", "./python/element.js"],
+      main: "./react/index.js",
+      types: "./react/index.d.ts",
+      exports: {
+        ".": entry("react/index"),
+        "./core": entry("core/index"),
+        "./providers": entry("providers/index"),
+        ...Object.fromEntries(
+          ["native", "hls", "dash", "youtube", "vimeo", "config"].map(
+            (name) => [`./providers/${name}`, entry(`providers/${name}`)],
+          ),
+        ),
+        ...Object.fromEntries(
+          ["styles", "tokens", "components"].map((name) => [
+            `./${name}.css`,
+            `./react/${name}.css`,
+          ]),
+        ),
+        "./python": entry("python/session"),
+        "./python/element": "./python/element.js",
+      },
+      dependencies,
+      peerDependencies,
+      publishConfig: { access: "public" },
+    },
+    null,
+    2,
+  ) + "\n",
+);
+
+const npmCli = process.env.npm_execpath;
+if (!npmCli) throw new Error("Execute npm run pack:delivery.");
+const [packed] = JSON.parse(
+  execFileSync(
+    process.execPath,
+    [npmCli, "pack", "--json", "--pack-destination", out],
+    { cwd: staging, encoding: "utf8" },
+  ),
+);
+if (packed?.id !== "cereja@2.0.0") throw new Error("Pacote inesperado.");
+console.log(join(out, packed.filename));

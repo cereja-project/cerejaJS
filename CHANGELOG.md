@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0
+
+- O pacote npm `cereja` passa a oferecer componentes React para mídia e aplicações web.
+- O playground opcional fica em `cereja/python`.
+- Quebra de API: `range`, `shuffle`, `chunk` e `sample` não são mais exportados.
+
 ## Em preparação
 
 - Playground Python como pacote opcional para páginas estáticas e apps web.
