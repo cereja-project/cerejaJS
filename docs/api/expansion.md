@@ -1,6 +1,6 @@
-# Componentes e exemplos da versão 0.2
+# Componentes e exemplos
 
-A API anterior continua disponível. Os componentes gerais são exportados pelo core e reexportados por react; CSS só é carregado explicitamente. Card/Separator e composições de mídia ficam em react. As páginas do catálogo incluem contratos principais, teclado, responsabilidade de conteúdo e código JSX/TSX compilável.
+Os componentes gerais e as composições de mídia são exportados por `cereja`. Importe `cereja/styles.css` para carregar os estilos. O ponto de entrada `cereja/core` contém as primitivas e os contratos reutilizáveis. As páginas do catálogo incluem contratos principais, teclado, responsabilidade de conteúdo e código JSX/TSX compilável.
 
 ## Formulários
 

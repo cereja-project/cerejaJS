@@ -14,13 +14,11 @@
     },
     "./element": "./src/element.js"
   },
-  "publishConfig": {
-    "access": "public"
-  },
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/cereja-project/cerejaJS.git",
     "directory": "packages/python-playground"
-  }
+  },
+  "private": true
 }

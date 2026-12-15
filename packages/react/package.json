@@ -2,7 +2,7 @@
   "name": "@cereja-project/ui-react",
   "version": "0.2.0",
   "type": "module",
-  "private": false,
+  "private": true,
   "files": [
     "dist"
   ],
@@ -36,8 +36,5 @@
     "type": "git",
     "url": "git+https://github.com/cereja-project/cerejaJS.git",
     "directory": "packages/react"
-  },
-  "publishConfig": {
-    "access": "public"
   }
 }

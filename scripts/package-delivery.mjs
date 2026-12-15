@@ -18,15 +18,35 @@ const staging = join(out, "package");
 await mkdir(staging);
 const readJSON = async (path) =>
   JSON.parse(await readFile(join(root, path), "utf8"));
-const modules = ["core", "providers", "react"];
+const publicEntries = {
+  core: "cereja/core",
+  providers: "cereja/providers",
+  react: "cereja",
+};
+const modules = Object.keys(publicEntries);
+const manifests = Object.fromEntries(
+  await Promise.all(
+    modules.map(async (name) => [
+      name,
+      await readJSON(`packages/${name}/package.json`),
+    ]),
+  ),
+);
+const publicNames = new Map(
+  modules.map((name) => [manifests[name].name, publicEntries[name]]),
+);
 const dependencies = {};
 for (const name of modules) {
-  const manifest = await readJSON(`packages/${name}/package.json`);
   for (const [dependency, version] of Object.entries(
-    manifest.dependencies ?? {},
+    manifests[name].dependencies ?? {},
   )) {
-    if (!dependency.startsWith("@cereja-project/"))
-      dependencies[dependency] = version;
+    if (publicNames.has(dependency)) continue;
+    if (
+      Object.hasOwn(dependencies, dependency) &&
+      dependencies[dependency] !== version
+    )
+      throw new Error(`Versões conflitantes para ${dependency}.`);
+    dependencies[dependency] = version;
   }
   await cp(join(root, "packages", name, "dist"), join(staging, name), {
     recursive: true,
@@ -40,11 +60,6 @@ await cp(
 
 // Keep each emitted module intact and map workspace imports to the public package.
 // Node and bundlers resolve one shared core, including across the provider boundary.
-const publicNames = {
-  "@cereja-project/ui-core": "cereja/core",
-  "@cereja-project/ui-providers": "cereja/providers",
-  "@cereja-project/ui-react": "cereja",
-};
 async function rewriteImports(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
@@ -52,8 +67,8 @@ async function rewriteImports(directory) {
     else if (/\.(?:js|d\.ts)$/.test(entry.name)) {
       const content = await readFile(path, "utf8");
       const rewritten = content.replace(
-        /(["'])(@cereja-project\/ui-(?:core|providers|react))(?=[/"'])/g,
-        (_, quote, name) => quote + publicNames[name],
+        /(["'])(@cereja-project\/[\w.-]+)(?=[/"'])/g,
+        (_, quote, name) => quote + (publicNames.get(name) ?? name),
       );
       if (rewritten !== content) await writeFile(path, rewritten);
     }
@@ -63,9 +78,7 @@ await rewriteImports(staging);
 for (const file of ["LICENSE", "README.md", "THIRD_PARTY_NOTICES.md"])
   await cp(join(root, file), join(staging, file));
 const entry = (path) => ({ types: `./${path}.d.ts`, import: `./${path}.js` });
-const { peerDependencies, repository } = await readJSON(
-  "packages/react/package.json",
-);
+const { peerDependencies, repository } = manifests.react;
 await writeFile(
   join(staging, "package.json"),
   JSON.stringify(

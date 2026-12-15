@@ -1,19 +1,20 @@
 # API pública
 
-A versão 0.1.0 é candidata e ainda precisa da validação manual indicada em `../accessibility/manual-results.md`.
+A biblioteca é distribuída pelo pacote `cereja`. Os testes de acessibilidade e seus limites estão em [resultados manuais](../accessibility/manual-results.md).
 
-## Pacotes
+## Pontos de entrada
 
-| Importação                                                          | Conteúdo                                                          |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `@cereja-project/ui-core`                                                    | Tipos, MediaRoot, MediaHost, useMedia, configuração e primitivas  |
-| `@cereja-project/ui-react`                                                   | Componentes prontos, composição dos controles e reexports do core |
-| `@cereja-project/ui-react/styles.css`                                        | Tokens neutros e estilos dos componentes                          |
-| `@cereja-project/ui-react/tokens.css`                                        | Apenas os tokens padrão                                           |
-| `@cereja-project/ui-react/components.css`                                    | Apenas estilos; forneça os tokens na aplicação                    |
-| `@cereja-project/ui-providers`                                               | autoAdapter e resolveAdapter; importação dos motores sob demanda  |
-| `@cereja-project/ui-providers/native`, `/hls`, `/dash`, `/youtube`, `/vimeo` | Factories explícitas dos adaptadores                              |
-| `@cereja-project/ui-providers/config`                                        | Valores padrão e tipos das opções de carregamento externo         |
+| Importação                                                       | Conteúdo                                                                  |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `cereja/core`                                                    | Tipos, MediaRoot, MediaHost, useMedia, configuração e primitivas          |
+| `cereja`                                                         | Componentes prontos, composição dos controles e reexports do core         |
+| `cereja/styles.css`                                              | Tokens neutros e estilos dos componentes                                  |
+| `cereja/tokens.css`                                              | Apenas os tokens padrão                                                   |
+| `cereja/components.css`                                          | Apenas estilos; forneça os tokens na aplicação                            |
+| `cereja/providers`                                               | autoAdapter e resolveAdapter; importação dos motores sob demanda          |
+| `cereja/providers/native`, `/hls`, `/dash`, `/youtube`, `/vimeo` | Factories explícitas dos adaptadores                                      |
+| `cereja/providers/config`                                        | Valores padrão e tipos das opções de carregamento externo                 |
+| `cereja/python` e `cereja/python/element`                        | Sessão Python e playground HTML opcionais; Pyodide só carrega ao executar |
 
 ## Players
 
