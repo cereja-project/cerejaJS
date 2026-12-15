@@ -77,15 +77,33 @@ jobs:
           sha256sum --check SHA256SUMS
           tar -xOf "$artifact" package/package.json |
             jq -e --arg version "$RELEASE_VERSION" '.name == "cereja" and .version == $version' >/dev/null
-          npm view cereja versions --json --prefer-online |
-            jq -e --arg version "$RELEASE_VERSION" 'type == "array" and index($version) == null' >/dev/null
+          versions="$(npm view cereja versions --json --prefer-online)"
+          jq -e 'type == "array"' <<< "$versions" >/dev/null
           latest="$(npm view cereja dist-tags.latest --prefer-online)"
           test -n "$latest"
-          test -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}"
-          env -u NODE_AUTH_TOKEN -u NPM_TOKEN npm publish "$artifact" \
-            --registry=https://registry.npmjs.org/ --tag next --ignore-scripts
-          registry_digest="$(npm view "cereja@$RELEASE_VERSION" dist.integrity --prefer-online)"
           local_digest="sha512-$(openssl dgst -sha512 -binary "$artifact" | openssl base64 -A)"
-          test "$registry_digest" = "$local_digest"
-          npm view cereja dist-tags --json --prefer-online |
-            jq -e --arg latest "$latest" --arg version "$RELEASE_VERSION" '.latest == $latest and .next == $version'
+          if jq -e --arg version "$RELEASE_VERSION" 'index($version) == null' <<< "$versions" >/dev/null; then
+            test -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}"
+            env -u NODE_AUTH_TOKEN -u NPM_TOKEN npm publish "$artifact" \
+              --registry=https://registry.npmjs.org/ --tag next --ignore-scripts
+          else
+            echo "Version exists. Verifying digest and tags without publishing again."
+          fi
+
+          for attempt in {1..12}; do
+            registry_digest="$(npm view "cereja@$RELEASE_VERSION" dist.integrity --prefer-online --fetch-retries=0 2>/dev/null || true)"
+            if [[ -n "$registry_digest" && "$registry_digest" != "$local_digest" ]]; then
+              echo "::error::The registry contains a different artifact for this version."
+              exit 1
+            fi
+            if [[ "$registry_digest" == "$local_digest" ]] &&
+              npm view cereja dist-tags --json --prefer-online --fetch-retries=0 |
+                jq -e --arg latest "$latest" --arg version "$RELEASE_VERSION" '.latest == $latest and .next == $version'
+            then
+              exit 0
+            fi
+            echo "Waiting for npm registry metadata ($attempt/12)."
+            sleep 10
+          done
+          echo "::error::The published artifact or dist-tags could not be verified yet."
+          exit 1
