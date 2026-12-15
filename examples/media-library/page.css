@@ -1,0 +1,67 @@
+:root {
+  color-scheme: dark;
+  background: #120e17;
+  color: #f7edf6;
+  font:
+    16px/1.6 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 880px;
+  margin: auto;
+  padding: 24px clamp(18px, 5vw, 64px);
+}
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #3c2d47;
+  padding-bottom: 14px;
+}
+.masthead,
+.eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  font-weight: 750;
+  color: #e5a9cb;
+}
+.intro {
+  padding: 38px 0 27px;
+}
+.intro h1 {
+  font-size: clamp(2.55rem, 8vw, 5rem);
+  line-height: 0.98;
+  letter-spacing: -0.065em;
+  margin: 10px 0 15px;
+}
+.intro h1 span {
+  color: #fb77b1;
+}
+.intro p:last-child {
+  color: #d4bfd1;
+  margin: 0;
+  max-width: 48ch;
+}
+.collection {
+  --md-bg: #1f1928;
+  --md-fg: #f7edf6;
+  --md-accent: #ff9ec5;
+  --md-focus: #ff9ec5;
+  padding: clamp(12px, 3vw, 24px);
+  background: #1f1928;
+  border: 1px solid #46374e;
+  border-radius: 18px;
+}
+.collection video {
+  max-height: 370px;
+  width: 100%;
+  background: #0b0910;
+}
+footer {
+  color: #c5afc3;
+  font-size: 0.8rem;
+  padding: 22px 0;
+}

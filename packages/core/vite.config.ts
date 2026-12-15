@@ -7,7 +7,7 @@ export default defineConfig({
       external: [
         /^react($|\/)/,
         /^react-dom($|\/)/,
-        /^@cereja-ui\//,
+        /^@cereja-project\/ui-(core|providers|react)(\/|$)/,
         /^@radix-ui\//,
         "hls.js",
         "dashjs",

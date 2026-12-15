@@ -8,25 +8,14 @@ if (!npmCli)
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const artifacts = join(root, "artifacts");
 await mkdir(artifacts, { recursive: true });
-const tarballs = [];
-for (const name of ["core", "providers", "react"]) {
-  const result = JSON.parse(
-    execFileSync(
-      process.execPath,
-      [
-        npmCli,
-        "pack",
-        "--workspace",
-        `@cereja-project/ui-${name}`,
-        "--pack-destination",
-        artifacts,
-        "--json",
-      ],
-      { cwd: root, encoding: "utf8" },
-    ),
-  );
-  tarballs.push(join(artifacts, result[0].filename));
-}
+const tarball = process.env.CEREJA_TEST_TARBALL || execFileSync(
+  process.execPath,
+  [npmCli, "run", "--silent", "pack:delivery"],
+  { cwd: root, encoding: "utf8" },
+)
+  .trim()
+  .split("\n")
+  .at(-1);
 const current = JSON.parse(
   await readFile(join(root, "node_modules/react/package.json"), "utf8"),
 ).version;
@@ -55,7 +44,7 @@ for (const [label, version, types] of [
       "--ignore-scripts",
       "--no-audit",
       "--no-fund",
-      ...tarballs,
+      tarball,
       `react@${version}`,
       `react-dom@${version}`,
       `@types/react@${types}`,
@@ -82,7 +71,7 @@ for (const [label, version, types] of [
   );
   await writeFile(
     join(dir, "app.tsx"),
-    `import { VideoPlayer,Gallery,Field,Input,Checkbox,FilePicker,type ImageData } from '@cereja-project/ui-react';\nconst image:ImageData={id:'a',src:'/a',alt:'Example'};\nexport const app=<><VideoPlayer label="Video" source={{type:'file',src:'/v.mp4'}}/><Gallery items={[image]}/><Field label="Título"><Input name="title"/></Field><Checkbox label="Ativar"/><FilePicker label="Arquivos" onFilesChange={()=>{}}/></>;\n// @ts-expect-error Missing informative alt\nconst bad:ImageData={id:'b',src:'/b'};\n`,
+    `import { VideoPlayer,Gallery,Field,Input,Checkbox,FilePicker,type ImageData } from 'cereja';\nconst image:ImageData={id:'a',src:'/a',alt:'Example'};\nexport const app=<><VideoPlayer label="Video" source={{type:'file',src:'/v.mp4'}}/><Gallery items={[image]}/><Field label="Título"><Input name="title"/></Field><Checkbox label="Ativar"/><FilePicker label="Arquivos" onFilesChange={()=>{}}/></>;\n// @ts-expect-error Missing informative alt\nconst bad:ImageData={id:'b',src:'/b'};\n`,
   );
   execFileSync(
     process.execPath,
@@ -91,7 +80,7 @@ for (const [label, version, types] of [
   );
   await writeFile(
     join(dir, "ssr.mjs"),
-    `import React from 'react';import{renderToString}from'react-dom/server';import{VideoPlayer,Field,Input}from'@cereja-project/ui-react';import{readFileSync}from'node:fs';\nconst output=renderToString(React.createElement(React.Fragment,null,React.createElement(VideoPlayer,{label:'SSR example',source:{type:'file',src:'/v.mp4'}}),React.createElement(Field,{label:'Título SSR'},React.createElement(Input,{name:'title'}))));if(!output.includes('SSR example'))throw Error('Missing SSR output');if(readFileSync(new URL(import.meta.resolve('@cereja-project/ui-react/styles.css')),'utf8').length<100)throw Error('Missing CSS');for(const name of ['native','hls','dash','youtube','vimeo'])await import('@cereja-project/ui-providers/'+name);console.log('SSR and exports OK');`,
+    `import assert from 'node:assert/strict';import * as api from 'cereja';import{createPythonSession}from'cereja/python';import React from 'react';import{renderToString}from'react-dom/server';import{VideoPlayer,Field,Input,MediaHost}from'cereja';import{MediaRoot}from'cereja/core';import{readFileSync}from'node:fs';\nconst output=renderToString(React.createElement(React.Fragment,null,React.createElement(VideoPlayer,{label:'SSR example',source:{type:'file',src:'/v.mp4'}}),React.createElement(Field,{label:'Título SSR'},React.createElement(Input,{name:'title'}))));if(!output.includes('SSR example'))throw Error('Missing SSR output');const mixed=renderToString(React.createElement(MediaRoot,{kind:'video',source:{type:'file',src:'/demo.mp4'}},React.createElement(MediaHost,{id:'mixed-host'})));if(!mixed.includes('mixed-host'))throw Error('Core and React must share one media context');if(readFileSync(new URL(import.meta.resolve('cereja/styles.css')),'utf8').length<100)throw Error('Missing CSS');for(const name of ['native','hls','dash','youtube','vimeo'])await import('cereja/providers/'+name);assert.equal(typeof createPythonSession,'function');for(const name of ['range','shuffle','chunk','sample'])assert(!(name in api));console.log('SSR and exports OK');`,
   );
   const output = execFileSync(process.execPath, ["ssr.mjs"], {
     cwd: dir,
@@ -99,7 +88,7 @@ for (const [label, version, types] of [
   }).trim();
   await writeFile(
     join(dir, "app.jsx"),
-    `import React from 'react';import{VideoPlayer,Field,Input}from'@cereja-project/ui-react';import'@cereja-project/ui-react/styles.css';export const app=<VideoPlayer label="JSX example" source={{type:'file',src:'/v.mp4'}}><Field label="Título"><Input/></Field></VideoPlayer>;`,
+    `import React from 'react';import{VideoPlayer,Field,Input}from'cereja';import'cereja/styles.css';export const app=<VideoPlayer label="JSX example" source={{type:'file',src:'/v.mp4'}}><Field label="Título"><Input/></Field></VideoPlayer>;`,
   );
   const { build } = await import("vite");
   await build({

@@ -1,8 +1,8 @@
-# Cereja UI
+# Cereja
 
 Biblioteca React de componentes de mídia, com duas camadas: comportamento reutilizável e componentes prontos com aparência neutra. Compatível com aplicações JS/TS e JSX/TSX.
 
-**Estado: versão candidata 0.2.0.** O objetivo é WCAG 2.2 AA; a validação manual de leitores de tela e a execução real nos navegadores estão registradas em `docs/accessibility`. Não há certificação geral de acessibilidade.
+**Estado: candidata à versão 2.0.0.** O objetivo é WCAG 2.2 AA; a validação manual de leitores de tela e a execução real nos navegadores estão registradas em `docs/accessibility`. Não há certificação geral de acessibilidade.
 
 ## Abrir o projeto e o catálogo
 
@@ -20,19 +20,24 @@ O catálogo inclui vídeo com WebVTT/transcrição/capítulos, áudio, galeria/z
 
 ## Instalar em outra aplicação
 
-Os pacotes são locais e ainda não estão publicados no npm. Gere os tarballs com `npm run test:consumer` ou use os incluídos em `artifacts/`.
+O Cereja 2 é focado em componentes. As funções `range`, `shuffle`, `chunk` e
+`sample` da série 1.x não fazem parte desta versão. Projetos que ainda
+dependem delas devem permanecer na série 1.x até migrar.
 
-Na aplicação de destino, instale os três arquivos juntos, ajustando os caminhos:
+Para experimentar a candidata antes de publicar:
 
 ```bash
-npm install ./cereja-ui-core-0.2.0.tgz ./cereja-ui-providers-0.2.0.tgz ./cereja-ui-react-0.2.0.tgz
+npm run build
+npm run pack:delivery
+# Na aplicação de destino, use o caminho emitido no passo anterior:
+npm install /caminho/para/cereja-2.0.0.tgz
 ```
 
 React e ReactDOM são peer dependencies; a aplicação deve fornecer versões compatíveis. Consulte a matriz executada em `docs/compatibility/consumers.json`.
 
 ```tsx
-import { VideoPlayer } from "@cereja-project/ui-react";
-import "@cereja-project/ui-react/styles.css";
+import { VideoPlayer } from "cereja";
+import "cereja/styles.css";
 
 export function MeuVideo() {
   return (
@@ -54,6 +59,15 @@ export function MeuVideo() {
 ```
 
 O mesmo exemplo funciona em JSX. Fontes HLS/DASH usam type explícito. Para iframe, use `{type:'youtube',id:'...'}` ou `{type:'vimeo',id:'...'}`, preferencialmente com `loadStrategy="on-interaction"`.
+
+## Playground Python
+
+O ponto de entrada `cereja/python` executa Python no navegador com Pyodide,
+sem servidor de execução. Use `cereja/python/element` para incorporar a
+interface HTML. Nenhum dos dois carrega React no navegador, e os componentes
+React não carregam o runtime Python.
+
+Veja o [exemplo estático e os requisitos de hospedagem](packages/python-playground/README.md).
 
 ## Personalização e composição
 
@@ -77,16 +91,24 @@ Se necessário, defina PLAYWRIGHT_CHROMIUM_EXECUTABLE para um Chromium já insta
 
 Os testes unitários usam doubles apenas na fronteira de SDKs externos; eles não comprovam reprodução real do provedor. A matriz manual e os critérios de conclusão estão em `docs/accessibility/`.
 
+Para gerar o único tarball de publicação, rode `npm run build` seguido de
+`npm run pack:delivery`. Os workspaces continuam separados para desenvolvimento,
+mas não são necessários na instalação de `cereja`.
+
+Veja a [página de exemplo](examples/media-library/README.md) usando o tarball
+em uma aplicação Vite independente.
+
 ## Estrutura
 
 - `packages/core`: contratos, contexto, hooks, configuração e primitivas.
 - `packages/react`: players, alternativas, imagens, galeria e CSS.
 - `packages/providers`: adaptadores e carga sob demanda.
+- `packages/python-playground`: sessão Python e componente HTML opcionais.
 - `apps/docs`: catálogo interativo e exemplos.
 - `tests`: comportamento, integração, navegador, provedores e consumo independente.
 - `docs`: desenho aprovado, plano, evidências e limitações.
 
-O projeto não inclui backend, geração de legendas/audiodescrição, DRM, WebRTC ou casting. Publicação em registro e escolha da licença final de distribuição ficam para a mantenedora; as licenças das dependências precisam ser preservadas.
+O projeto não inclui backend, geração de legendas/audiodescrição, DRM, WebRTC ou casting. Os quatro pacotes usam a licença MIT; as licenças das dependências precisam ser preservadas.
 
 Após compilar, `npm run docs:preview` também abre o catálogo pronto, incluindo o endpoint local da demonstração ao vivo.
 
