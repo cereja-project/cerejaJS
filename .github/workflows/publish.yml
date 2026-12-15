@@ -1,0 +1,90 @@
+name: CI and npm release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact version to publish to npm under next (leave blank to test only)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Pack and test the exact release artifact
+        run: |
+          set -euo pipefail
+          artifact="$(npm run --silent pack:delivery | tail -n 1)"
+          test -s "$artifact"
+          CEREJA_TEST_TARBALL="$artifact" npm run test:consumer
+          mkdir -p release
+          cp "$artifact" release/
+          (cd release && sha256sum -- *.tgz > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tested-npm-package
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.version != ''
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: cereja-npm-publish
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tested-npm-package
+          path: release
+      - name: Publish next without changing latest
+        working-directory: release
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          artifact="cereja-$RELEASE_VERSION.tgz"
+          sha256sum --check SHA256SUMS
+          tar -xOf "$artifact" package/package.json |
+            jq -e --arg version "$RELEASE_VERSION" '.name == "cereja" and .version == $version' >/dev/null
+          npm view cereja versions --json --prefer-online |
+            jq -e --arg version "$RELEASE_VERSION" 'type == "array" and index($version) == null' >/dev/null
+          latest="$(npm view cereja dist-tags.latest --prefer-online)"
+          test -n "$latest"
+          npm publish "$artifact" --tag next --ignore-scripts
+          registry_digest="$(npm view "cereja@$RELEASE_VERSION" dist.integrity --prefer-online)"
+          local_digest="sha512-$(openssl dgst -sha512 -binary "$artifact" | openssl base64 -A)"
+          test "$registry_digest" = "$local_digest"
+          npm view cereja dist-tags --json --prefer-online |
+            jq -e --arg latest "$latest" --arg version "$RELEASE_VERSION" '.latest == $latest and .next == $version'

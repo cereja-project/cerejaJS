@@ -8,7 +8,7 @@ if (!npmCli)
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const artifacts = join(root, "artifacts");
 await mkdir(artifacts, { recursive: true });
-const tarball = execFileSync(
+const tarball = process.env.CEREJA_TEST_TARBALL || execFileSync(
   process.execPath,
   [npmCli, "run", "--silent", "pack:delivery"],
   { cwd: root, encoding: "utf8" },
