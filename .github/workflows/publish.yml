@@ -8,7 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Exact version to publish to npm under next (leave blank to test only)"
+        description: "Exact version to publish or promote (leave blank to test only)"
+        required: false
+        type: string
+      promote_integrity:
+        description: "Exact published SHA-512 integrity to promote version from next to latest (blank publishes to next)"
         required: false
         type: string
 
@@ -47,7 +51,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.version != ''
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.version != '' && inputs.promote_integrity == ''
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -106,4 +110,66 @@ jobs:
             sleep 10
           done
           echo "::error::The published artifact or dist-tags could not be verified yet."
+          exit 1
+
+  promote:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.promote_integrity != ''
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: cereja-npm-publish
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Use an npm CLI with OIDC dist-tag support
+        run: npm install --global npm@11.21.3 --registry=https://registry.npmjs.org/
+      - name: Promote the verified npm artifact without republishing
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          EXPECTED_INTEGRITY: ${{ inputs.promote_integrity }}
+        run: |
+          set -euo pipefail
+          stable='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          [[ "$RELEASE_VERSION" =~ $stable ]]
+          [[ "$EXPECTED_INTEGRITY" =~ ^sha512-[A-Za-z0-9+/]{86}==$ ]]
+          export npm_config_registry=https://registry.npmjs.org/
+          package="cereja@$RELEASE_VERSION"
+          registry_integrity="$(npm view "$package" dist.integrity --prefer-online)"
+          [[ "$registry_integrity" == "$EXPECTED_INTEGRITY" ]] || {
+            echo "::error::Published artifact integrity does not match the reviewed release."
+            exit 1
+          }
+          tags="$(npm view cereja dist-tags --json --prefer-online)"
+          latest="$(jq -er '.latest' <<< "$tags")"
+          next="$(jq -er '.next' <<< "$tags")"
+          [[ "$next" == "$RELEASE_VERSION" && "$latest" =~ $stable ]]
+          if [[ "$latest" == "$RELEASE_VERSION" ]]; then
+            echo "Version is already latest."
+            exit 0
+          fi
+          [[ "$(printf '%s\n' "$latest" "$RELEASE_VERSION" | sort -V | tail -n 1)" == "$RELEASE_VERSION" ]] || {
+            echo "::error::Promotion would downgrade latest."
+            exit 1
+          }
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_URL"
+          env -u NODE_AUTH_TOKEN -u NPM_TOKEN -u NPM_ID_TOKEN npm dist-tag add "$package" latest
+          
+          for attempt in {1..12}; do
+            if npm view cereja dist-tags --json --prefer-online --fetch-retries=0 |
+              jq -e --arg version "$RELEASE_VERSION" '.latest == $version and .next == $version' >/dev/null
+            then
+              echo "Verified $package as latest; next unchanged."
+              exit 0
+            fi
+            echo "Waiting for npm registry metadata ($attempt/12)."
+            sleep 10
+          done
+          echo "::error::Could not verify promotion in the registry yet."
           exit 1
