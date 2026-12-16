@@ -2,7 +2,7 @@
 
 Biblioteca React de componentes de mídia, com duas camadas: comportamento reutilizável e componentes prontos com aparência neutra. Compatível com aplicações JS/TS e JSX/TSX.
 
-**Estado: candidata à versão 2.0.0.** O objetivo é WCAG 2.2 AA; a validação manual de leitores de tela e a execução real nos navegadores estão registradas em `docs/accessibility`. Não há certificação geral de acessibilidade.
+**Versão publicada no npm: 2.0.0.** O objetivo é WCAG 2.2 AA; a validação manual de leitores de tela e a execução real nos navegadores estão registradas em `docs/accessibility`. Não há certificação geral de acessibilidade.
 
 ## Abrir o projeto e o catálogo
 
@@ -20,17 +20,10 @@ O catálogo inclui vídeo com WebVTT/transcrição/capítulos, áudio, galeria/z
 
 ## Instalar em outra aplicação
 
-O Cereja 2 é focado em componentes. As funções `range`, `shuffle`, `chunk` e
-`sample` da série 1.x não fazem parte desta versão. Projetos que ainda
-dependem delas devem permanecer na série 1.x até migrar.
-
-Para experimentar a candidata antes de publicar:
+Na aplicação de destino:
 
 ```bash
-npm run build
-npm run pack:delivery
-# Na aplicação de destino, use o caminho emitido no passo anterior:
-npm install /caminho/para/cereja-2.0.0.tgz
+npm install cereja
 ```
 
 React e ReactDOM são peer dependencies; a aplicação deve fornecer versões compatíveis. Consulte a matriz executada em `docs/compatibility/consumers.json`.
@@ -95,7 +88,7 @@ Para gerar o único tarball de publicação, rode `npm run build` seguido de
 `npm run pack:delivery`. Os workspaces continuam separados para desenvolvimento,
 mas não são necessários na instalação de `cereja`.
 
-Veja a [página de exemplo](examples/media-library/README.md) usando o tarball
+Veja a [página de exemplo](examples/media-library/README.md) usando o pacote publicado no npm
 em uma aplicação Vite independente.
 
 ## Estrutura
@@ -119,3 +112,4 @@ O catálogo reúne 61 componentes documentados e quatro integrações de reprodu
 Novos grupos: formulários, navegação, feedback, coleções de mídia, comparação/carrossel, seleção e prévia de arquivos locais. Formulários demonstram validação local; nenhuma mensagem é enviada. Prévias não fazem upload.
 
 As páginas recebem a aparência neutra dos tokens. Acessibilidade do conteúdo, contraste personalizado e a matriz manual continuam sob verificação. Veja docs/api/expansion.md e docs/accessibility/expansion-results.md.
+
